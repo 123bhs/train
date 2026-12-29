@@ -10,7 +10,7 @@ const telegrams=[
  ['12 月 9 日','台湾高铁通过新一批增购决议','继此前订购的 12 组后，运营方董事会通过再采购 12 组 N700ST 的决议。首批新车仍处于试验阶段。',railById('taiwan').sources[3]]
 ]
 const colorSet=['#155fee','#d95729','#764bcb','#078d93','#c23769','#328241','#145dac','#a06a0e']
-const paint=l=>colorSet[lines.indexOf(l)%colorSet.length]
+const paint=l=>l.id==='sh1'?'#c81b39':colorSet[lines.indexOf(l)%colorSet.length]
 const lineState={category:'全部',q:'',region:'',sort:'推荐',scroll:0}
 function resetLineFilters(){Object.assign(lineState,{category:'全部',q:'',region:'',sort:'推荐',scroll:0})}
 function lineShortcuts(){
@@ -26,7 +26,9 @@ const fmtDate=d=>d.replaceAll('-','.')
 function findLines(q){
   q=norm(q||'').replace(/站$/,'').replaceAll('臺','台').replaceAll('灣','湾').replaceAll('鐵','铁')
   if(!q)return lines.slice()
+  const shMatch=shFind(q)
   const score=l=>{
+    if(l.id==='sh1'&&shMatch)return 6
     const test=v=>norm(v).includes(q)
     if(test(l.name)||l.id.toUpperCase()===q)return 5
     if([l.from,l.to,l.from+l.to,l.to+l.from].some(test)||l.stops.includes(q))return 4
@@ -85,6 +87,7 @@ function factsHeader(l){
   return `<header class="route-hero panel" style="--line:${paint(l)}">
     <div class="r-name"><div><span>${l.metro?'城市轨道':l.corridor}</span><h2>${l.name}</h2></div>
       <div class="endpoints">${l.from}<i></i>${tail}</div></div>
+    ${l.id==='sh1'?shQuickLink():''}
     ${ridePanel(l)}
     <p>${l.summary}</p>
     <dl>
@@ -95,7 +98,7 @@ function factsHeader(l){
     </dl>
   </header>`
 }
-const linksByLine={chengyu:['CR400AF'],guinan:['CR300AF'],bj4:['SFM05'],cd1:['SFM06'],sh1:['01A05']}
+const linksByLine={chengyu:['CR400AF'],guinan:['CR300AF'],bj4:['SFM05'],cd1:['SFM06'],sh1:shSeries.map(s=>s.id)}
 function linkedLines(l,s){
   if(l.metro)return []
   return lines.filter(x=>x!==l&&!x.metro&&x.stops.includes(s))
@@ -175,12 +178,13 @@ function twTrains(){
     <p class="caption">两款车均为 12 辆、全长约 304.7 米。装机功率分别为 36 台 × 285 kW 和 40 台 × 305 kW。逐车配置参考中国动车组资料，试验车型以正式交付为准。</p></div>`
 }
 function lineStory(l){
-  const modelsForLine=linksByLine[l.id]||[]
+  const modelsForLine=l.id==='sh1'?[]:linksByLine[l.id]||[]
   return `<section class="panel line-notes">
      ${l.id==='taiwan'?twTrains():''}
      <h2>读懂这条线</h2>
      <div class="segments">${l.sections.map(([t,copy])=>`<div><h3>${t}</h3><p>${copy}</p></div>`).join('')}</div>
      ${note(l.tip)}
+     ${l.id==='sh1'?shLineGallery():''}
      <div class="cross-links">${modelsForLine.map(t=>`<a class="secondary" href="#train/${t}">${icon('train',17)}${t} 逐车编组</a>`).join('')}
      ${l.metro?'':`<a class="secondary" href="#lines/map/${l.id}">${icon('route',18)}在铁路网图中查看</a>`}
      <a class="secondary" href="#learn/${l.metro?'metro':'energy'}">${icon('book',17)}${l.metro?'地铁怎样取电':'牵引与制动'}</a></div>

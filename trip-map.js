@@ -106,7 +106,7 @@ function tripMap(root,model,callbacks,listen){
     const small=W<485,zoom=view.z
     const d=shape.distanceAt(p),at=s=>px(shape.at(s/zoom)),s=d*zoom
     const backwards=model.leg&&model.leg.from>model.leg.to,sign=backwards?-1:1
-    const color='#1563ea'
+    const color=l.id==='sh1'?'#c81b39':'#1563ea'
     const trace=(width,col,partial=false)=>{
       ctx.beginPath()
       ctx.moveTo(...points[0])
@@ -184,7 +184,7 @@ function tripMap(root,model,callbacks,listen){
       ctx.strokeText(name,x+w/2+2,y+1);ctx.fillStyle='#5d6f78';ctx.fillText(name,x+w/2+2,y+1)
     }
     function pointsIndex(j){return px(geo[j])}
-    atlasTrain(ctx,at,s,sign,l.metro?'metro':l.id==='taiwan'?'taiwan':'rail',trainSize)
+    atlasTrain(ctx,at,s,sign,l.id==='sh1'?'sh1':l.metro?'metro':l.id==='taiwan'?'taiwan':'rail',trainSize)
   }
   function zoomBy(factor,at=[W/2,H/2]){
     const [x,y]=world(at)

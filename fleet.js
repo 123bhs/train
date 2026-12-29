@@ -64,12 +64,7 @@ const models = [
     intro:'成都地铁 1 号线的 B 型车。中间四节都能驱动车轮，靠近两端的 02、05 车还负责从车顶接触网取电。',
     insight:'从任一端数三节，都是一拖两动。站间距离短、频繁起停的地铁，需要在短时间内加速和制动。与北京 4 号线相比，这两列六辆车的取电方式也不同。'
   },
-  {
-    id:'01A05', art:'c0', family:'地铁', city:'上海', route:'1号线', color:'#c52439', variant:'8 辆 A 型车', speed:80, length:188.42,
-    cars:'Tc Mp M Mp M M Mp Tc', doors:5, supply:'直流 1,500 V', file:'206', pair:'SFM06',
-    intro:'上海地铁 1 号线的 A 型车，每节车单侧有 5 对客室车门。观察一节车的车门数，可以初步体会大客流下的上下车设计。',
-    insight:'八节车中有六节动车，和 CRH380A 的动拖比例相同。地铁还要留出更多的站立和上下车空间，设计目标与跨城高铁大不相同。'
-  },
+  ...shModels,
   {
     id:'SFM05', art:'c2', family:'地铁', city:'北京', route:'4号线', color:'#048f99', variant:'6 辆 B 型车', speed:80, length:117.88,
     cars:'Tc M M T M Tc', doors:4, supply:'直流 750 V', third:true, file:'145', pair:'SFM06',
@@ -96,7 +91,8 @@ const fleet = Object.fromEntries(models.map(t=>{
   t.capacity = t.seats?.reduce((n,s)=>n+s.match(/\d+/g).reduce((v,k)=>v+Number(k),0),0)
   const src = t.metro ? 'www.china-emu.cn/Trains/UrbanRails/Model/M-'+t.file+'-T.html' :
      (t.id==='CRH380A'?'':'www.')+'china-emu.cn/Trains/Model/'+t.file+'/'
-  t.sources = [...(t.extra||[]),['中国动车组 · '+t.id+' 车辆与编组资料','https://'+src]]
+  t.sources = [...(t.extra||[])]
+  if(t.file)t.sources.push(['中国动车组 · '+t.id+' 车辆与编组资料','https://'+src])
   return [t.id,t]
 }))
 const seatClasses = {ZY:'一等座',ZE:'二等座',ZEC:'二等座／餐吧',ZYS:'一等座／商务座',ZES:'二等座／商务座',SW:'商务座',FXD:'动力车'}

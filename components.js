@@ -47,8 +47,8 @@ function bookmark(id,cls=''){
   const on=state.saved.has(id)
   return `<button class="bookmark ${cls}" data-save="${id}" title="${savedLabel(id,on)}" aria-pressed="${on}" aria-label="${savedLabel(id,on)}">${icon('save',19)}</button>`
 }
-const art = t=>`<div class="art"><div class="photo sheet-${t.art[0]} cell-${t.art[1]}" role="img" aria-label="${t.id} 外观插画"></div></div>`
-const badge = t=>`<span class="badge ${t.metro?'metro':t.family==='和谐号'?'hexie':'fuxing'}">${t.metro?t.city+'地铁':t.family}</span>`
+const art = t=>t.sh?shArt(t.sh):`<div class="art"><div class="photo sheet-${t.art[0]} cell-${t.art[1]}" role="img" aria-label="${t.id} 外观插画"></div></div>`
+const badge = t=>`<span class="badge ${t.metro?'metro':t.family==='和谐号'?'hexie':'fuxing'}">${t.sh?.history?'历史车型':t.metro?t.city+'地铁':t.family}</span>`
 function specs(t,large=false){
   const p = large?20:16
   return `<div class="specs">
@@ -58,8 +58,8 @@ function specs(t,large=false){
   </div>`
 }
 function card(t){
-  return `<article class="train-card"><a class="cardlink" href="#train/${t.id}">${art(t)}
-    <div class="card-text"><div class="card-title"><h3>${t.id}</h3>${badge(t)}</div>${specs(t)}</div></a>${bookmark(t.id)}</article>`
+  return `<article class="train-card${t.sh?' sh-card':''}"><a class="cardlink" href="#train/${t.id}">${art(t)}
+    <div class="card-text"><div class="card-title"><h3>${t.id}${t.sh?`<span class="sh-nick">${t.sh.nick}</span>`:''}</h3>${badge(t)}</div>${specs(t)}</div></a>${bookmark(t.id)}</article>`
 }
 const features=['CR400AF','CR300AF','CRH380A']
 function heroContent(){
@@ -88,6 +88,7 @@ function gridTools(saved){
     <div class="switch"><button title="网格视图" aria-label="网格视图" data-view="grid" aria-pressed="${state.view==='grid'}">${icon('grid',18)}</button><button title="列表视图" aria-label="列表视图" data-view="list" aria-pressed="${state.view==='list'}">${icon('list',19)}</button></div>
   </div></div>
   <div id="filters" class="panel" hidden></div>
+  <div class="sh-list-entry"></div>
   <div id="catalog" class="catalog" aria-live="polite"></div>`
 }
 function empty(msg,button){

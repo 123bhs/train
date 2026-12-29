@@ -113,18 +113,42 @@ function drawGeography(ctx,center,z,w,h){
   vectors('roads',z<.04?'#fffdf2cc':'#f2d499',limit(.72+z*2.5,.8,2.7),a=>a<=5,z>.04)
 }
 function atlasTrain(ctx,pose,s,sign,kind,k){
-  const col=kind==='metro'?'#00988d':kind==='taiwan'?'#f67222':'#ed2645'
+  const col=kind==='sh1'?'#c81b39':kind==='metro'?'#00988d':kind==='taiwan'?'#f67222':'#ed2645'
   const [x,y]=pose(s)
   ctx.save()
   ctx.beginPath();ctx.arc(x,y,16*k,0,Math.PI*2)
-  ctx.fillStyle='#1567fc30';ctx.fill()
-  ctx.lineWidth=1.6;ctx.strokeStyle='#1567fc61';ctx.stroke()
+  ctx.fillStyle=kind==='sh1'?'#cc213530':'#1567fc30';ctx.fill()
+  ctx.lineWidth=1.6;ctx.strokeStyle=kind==='sh1'?'#cc213561':'#1567fc61';ctx.stroke()
   for(let j=2;j>=0;j--){
     const center=s+sign*(1-j)*20*k
     const pos=pose(center),p=pose(center-sign*9*k),q=pose(center+sign*9*k)
     ctx.save()
     ctx.translate(...pos);ctx.rotate(Math.atan2(q[1]-p[1],q[0]-p[0]));ctx.scale(k,k)
     if(j===2)ctx.rotate(Math.PI)
+    if(kind==='sh1'){
+      // Three articulated shapes track the line. This is a map marker, not the eight-car schematic.
+      const cab=j!==1
+      ctx.beginPath()
+      ctx.roundRect(-10,-7.5,cab?22:20,15,cab?[1,4,4,1]:1)
+      ctx.shadowColor='#182e5066';ctx.shadowBlur=5;ctx.shadowOffsetY=2
+      ctx.fillStyle='#f3f7fb';ctx.fill();ctx.shadowColor='transparent'
+      ctx.lineWidth=1.15;ctx.strokeStyle='#102749';ctx.stroke()
+      for(const side of [-1,1]){
+        ctx.fillStyle=col
+        ctx.fillRect(-9,side*5.5-1,cab?18:18.2,2)
+        ctx.fillStyle='#203954'
+        for(let n=0;n<5;n++)ctx.fillRect(-8.4+n*(cab?2.8:3.55),side*3.5-.8,1.8,1.6)
+      }
+      ctx.fillStyle='#afc0cf';ctx.fillRect(-7,-1.6,10,3.2)
+      if(cab){
+        ctx.beginPath();ctx.roundRect(6,-4.8,4.5,9.6,1.8)
+        ctx.fillStyle='#122a49';ctx.fill()
+        ctx.fillStyle=j===2?'#e71738':'#ffdb76'
+        ctx.fillRect(9.4,-5.3,2,2.2);ctx.fillRect(9.4,3.1,2,2.2)
+      }
+      ctx.restore()
+      continue
+    }
     ctx.beginPath()
     ctx.moveTo(-10,-7.5);ctx.lineTo(2,-7.5)
     if(j===1){ctx.lineTo(10,-7.5);ctx.lineTo(10,7.5)}

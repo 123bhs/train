@@ -20,6 +20,7 @@ function showCards(){
   $('#filter-number').textContent=count||''
   $('.filter').classList.toggle('active',!!count)
   $('#filters').innerHTML=filterDefs.map(([k,label,vs,fmt])=>`<div class="filters-row"><b>${label}</b>${['',...vs].map((v,i)=>`<button data-filter="${k}" data-opt="${i}" aria-pressed="${i?state[k]===v:!state[k]}">${i?fmt(v):'不限'}</button>`).join('')}</div>`).join('')+'<button data-action="reset">清除筛选</button>'
+  $('.sh-list-entry').innerHTML=!saved&&state.category==='地铁'&&list.some(t=>t.sh)?shQuickLink():''
   $('#catalog').className='catalog '+state.view
   $('#catalog').innerHTML=list.length?list.map(card).join(''):saved&&!state.saved.size?
     empty('你还没有收藏车型','<a class="primary" href="#trains">浏览列车图鉴</a>'):
@@ -73,9 +74,11 @@ const closeBtn=`<button aria-label="关闭" data-action="close">${icon('close')}
 function about(){
   openModal('资料来源与说明',`<div class="modal-top"><h2>资料来源与说明</h2>${closeBtn}</div>
   <div class="about">
-    <p>图鉴收录 ${models.length} 款列车和 ${lines.length} 条线路及区段，资料截至 2026 年 12 月 26 日。点击车型或线路后，在页面末尾展开“参考资料”，可查阅制造商介绍、编组数据库和公开报道。</p>
+    <p>图鉴收录 ${models.length} 款列车和 ${lines.length} 条线路及区段，基础资料截至 2026 年 12 月 26 日。上海地铁 1 号线车型于 12 月 29 日单独核对。点击车型或线路后，在页面末尾展开“参考资料”，可查阅制造商介绍、编组数据库和公开报道。</p>
     <p>每款列车展示一种代表性配置。不同批次、改造和定制车型的车厢设备与定员可能不同。地铁从图示左端编号，方便对照。</p>
-    <p>高铁和普速动车组按车型速度等级归类，地铁列出最高运营速度。乘车时的实际速度受线路、调度和停车安排影响。插画由 AI 生成，编组图为简化示意，车身细节以实车为准。</p>
+    <p>高铁和普速动车组按车型速度等级归类，地铁列出最高运营速度。乘车时的实际速度受线路、调度和停车安排影响。上海地铁 1 号线采用实拍照片，其他车型的外观插画由 AI 生成。编组图为简化示意，车身细节以实车为准。</p>
+    <p class="sh-credits">上海地铁 1 号线照片来自 Wikimedia Commons，按 <a target="_blank" rel="noopener noreferrer" href="${shLicense}">CC BY-SA 4.0</a> 使用，按版面裁切显示。点击查看各张原图。<br>
+    ${shSeries.map(s=>`<a target="_blank" rel="noopener noreferrer" href="${s.credit}">${s.id} © ${s.by}</a>`).join('')}</p>
     <p>铁路网图按城市绘制，部分线路仅列主要站点。区间计算采用计价里程，工程长度和实际行驶距离可能不同。12 月动态将已通车项目与开通计划分列。</p>
     <p>本站供爱好者学习使用，不提供实时配车或运行图。收藏只保存在当前浏览器，清除站点数据后会丢失。</p>
   </div>`)
@@ -83,12 +86,13 @@ function about(){
 const norm=s=>s.toUpperCase().replace(/[\s-]/g,'')
 function searchResults(term=''){
   const q=norm(term),match=label=>norm(label).includes(q)
-  const modelHits=q?models.filter(t=>match(t.id)).sort((a,b)=>Number(norm(b.id)===q)-Number(norm(a.id)===q)):[]
-  const trains=modelHits.length?modelHits:models.filter(t=>match([t.id,t.type,t.variant,t.ratio,t.speed+'km/h',t.m+'M'+(t.n-t.m)+'T',typeOfPower(t),t.intro,t.insight].join(' ')))
+  const shHit=shFind(term)
+  const modelHits=shHit?[fleet[shHit.id]]:q?models.filter(t=>match(t.id)).sort((a,b)=>Number(norm(b.id)===q)-Number(norm(a.id)===q)):[]
+  const trains=modelHits.length?modelHits:models.filter(t=>match([t.id,t.type,t.sh?.nick,t.sh?.former,t.variant,t.ratio,t.speed+'km/h',t.m+'M'+(t.n-t.m)+'T',typeOfPower(t),t.intro,t.insight].join(' ')))
   const lineMatches=findLines(q)
   const lessons=LESSONS.filter(l=>match(l.title+l.words))
   let html=''
-  if(trains.length)html+='<h3>'+(q?'列车图鉴':'热门车型')+'</h3>'+trains.slice(0,q?trains.length:3).map(t=>`<a href="#train/${t.id}">${art(t)}${t.id}<small>${t.type}</small></a>`).join('')
+  if(trains.length)html+='<h3>'+(q?'列车图鉴':'热门车型')+'</h3>'+trains.slice(0,q?trains.length:3).map(t=>`<a href="${shHit?.id===t.id?shLink(term):'#train/'+t.id}">${art(t)}${t.id}${t.sh?' · '+t.sh.nick:''}<small>${t.type}</small></a>`).join('')
   if(lineMatches.length)html+='<h3>线路探索</h3>'+lineMatches.slice(0,q?lineMatches.length:3).map(l=>`<a href="#lines/${l.id}">${icon('route')}${l.name}<small>${l.from} 至 ${l.to}</small></a>`).join('')
   if(lessons.length)html+='<h3>轨道课堂</h3>'+lessons.slice(0,q?lessons.length:2).map(l=>`<a href="#learn/${l.id}">${icon('book')}${l.title}</a>`).join('')
   $('#results').innerHTML=html||'<p>没找到相关内容，试试“380”或“西安”。</p>'
@@ -96,7 +100,7 @@ function searchResults(term=''){
   state.results=-1
 }
 function search(){
-  openModal('搜索',`<div class="search-head">${icon('search',22)}<input type="search" id="query" placeholder="搜索车型、线路、车站或知识" aria-label="输入关键词" autocomplete="off" autofocus>${closeBtn}</div><div id="results" aria-live="polite"></div>`)
+  openModal('搜索',`<div class="search-head">${icon('search',22)}<input type="search" id="query" placeholder="搜车型、车头编号、线路或车站" aria-label="输入关键词" autocomplete="off" autofocus>${closeBtn}</div><div id="results" aria-live="polite"></div>`)
   searchResults()
   $('#query').focus()
   $('#query').addEventListener('input',e=>searchResults(e.target.value))
@@ -123,8 +127,10 @@ function render(){
   }else if(page==='train'){
     state.car=0
     state.showSeats=0
-    pageTitle(id+' 逐车编组')
-    main.innerHTML=trainPage(fleet[id])
+    const t=fleet[id]
+    pageTitle(id+(t.sh?' '+t.sh.nick+' · 上海地铁 1 号线':' 逐车编组'))
+    main.innerHTML=trainPage(t,route()[2])
+    if(t.sh)initShGuide(t)
   }else if(page==='compare'){
     comparison(id)
   }else if(page==='lines'){
@@ -176,7 +182,7 @@ modal.addEventListener('click',event=>{
 })
 document.addEventListener('keydown',event=>{
   if(event.isComposing||event.altKey)return
-  if(!modal.open&&((event.key==='/'&&!event.ctrlKey)||((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='k'))){
+  if(!modal.open&&event.target.id!=='sh-number'&&((event.key==='/'&&!event.ctrlKey)||((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='k'))){
     event.preventDefault();search()
   }else if(event.target.id==='query'){
     const links=$$('#results a')
@@ -192,5 +198,5 @@ document.addEventListener('keydown',event=>{
 })
 if('scrollRestoration' in history)history.scrollRestoration='manual'
 window.addEventListener('hashchange',render)
-window.addEventListener('resize',()=>{if($('.stop-tile[aria-pressed=true]'))placeStation()})
+window.addEventListener('resize',()=>{shCenter();if($('.stop-tile[aria-pressed=true]'))placeStation()})
 render()

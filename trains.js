@@ -19,6 +19,7 @@ function seat(t,i){
 }
 // A compact side elevation. Equipment markers show installation positions, not operation status.
 function elevation(t,i){
+  if(t.sh)return shElevation(t,i)
   const type=t.cars[i], end=i===0||i===t.n-1, motor=type[0]==='M',p=type.includes('p')
   const reverse=i===t.n-1
   const box=t.metro||t.centralized
@@ -63,6 +64,7 @@ function carDetail(t,i){
   else if(bow)desc='这节车既装有受电弓，也有牵引电机。'+(transform?'车下还装有牵引变压器，负责降压。':'它可以取电，也能驱动车轮，是一节带弓动车。')
   else if(m)desc=(transform?'这节车虽然没有受电弓，却装有牵引变压器。':'')+'牵引变流器调节送给电机的电流。电机通过传动机构带动车轮，这节车就能为全列出力。'
   else desc='车轮随列车滚动，车下没有牵引电机。它通过车钩与相邻车辆传递纵向力，也能通过自身的制动装置参与减速。'
+  if(t.sh&&m)desc+='本型代表性牵引电机为 '+t.sh.motorName+'。'
   return `<div class="car-readout-top"><h3>${carTitle(t,i)} <span>·</span> ${m?'动车':'拖车'} <em>${c}</em></h3>
    <div class="hardware">${badges.map(b=>'<span>'+b+'</span>').join('')}</div></div>
    <p>${desc}</p><div class="seat-info">${icon('chair',18)}${seat(t,i).info}</div>`
@@ -74,9 +76,10 @@ function formation(t){
 function formationPanel(t){
   return `<section class="panel formation">
     <div class="section-head"><h2>逐车看编组</h2>${t.metro?'':segments(['动力分布','席位分布'],'layout',state.showSeats)}</div>
+    ${t.sh?shOverview(t):''}
     <div class="legend"><span><i></i>M 动车</span><span><i></i>T 拖车</span><span>c 司机室</span>${t.third?'':'<span>p 受电弓</span>'}<span class="hint">点选任意车厢查看设备</span></div>
     <div id="formation" data-model="${t.id}">${formation(t)}</div>
-    <p class="caption">${t.metro?'车厢按图示顺序编号。':'本图采用'+t.variant+'，不同批次的席位与设备可能有别。'}${t.third?'车辆从第三轨取电。':'弓形标记只表示安装位置，实际升弓按运行需要决定。'}</p>
+    <p class="caption">${t.sh?'按图示顺序从左到右编号，换一端看时顺序相反。':t.metro?'车厢按图示顺序编号。':'本图采用'+t.variant+'，不同批次的席位与设备可能有别。'}${t.third?'车辆从第三轨取电。':'弓形标记只表示安装位置，实际升弓按运行需要决定。'}</p>
   </section>`
 }
 function flow(t){
@@ -96,7 +99,8 @@ function flowPanel(t){
     <p class="caption">能量路径示意，省略辅助回路和部分电气设备。实际能量回收受车型与供电条件限制。</p>
   </section>`
 }
-function trainPage(t){
+function trainPage(t,value){
+  if(t.sh)return shIntro(t,value)+formationPanel(t)+note(t.insight)+flowPanel(t)+shFacts(t)+sources([...t.sources,brakeSource])
   const line=lines.find(l=>linksByLine[l.id]?.includes(t.id))
   const stats=[['速度等级',t.speed+' km/h'],['编组',t.n+' 辆 · '+t.ratio],['供电制式',supply(t)],...(t.metro?[['单侧客室车门',t.doors+' 对／车']]:[['示例定员',t.capacity+' 人'],['全长',meter(t)]])]
   return `<div class="trail"><a href="#trains">列车图鉴</a> / <span>${t.id}</span></div>
@@ -123,7 +127,7 @@ function compareCell(t){
 }
 function compareHeading(t,other,i){
   return `<div class="comp-model">
-    <a href="#train/${t.id}" aria-label="查看 ${t.id}">${art(t)}</a>
+    <a href="#train/${t.id}" aria-label="查看 ${t.id}">${t.sh?shCrop(t.sh):art(t)}</a>
     <label><select aria-label="选择第 ${i+1} 款车型" data-compare="${i}">${models.map(m=>`<option ${t===m?'selected':''} ${m===other?'disabled':''} value="${m.id}">${m.id}</option>`).join('')}</select>${icon('down',17)}</label>
     <a href="#train/${t.id}">查看逐车编组</a>
   </div>`
@@ -133,16 +137,21 @@ function comparison(key){
   const a=models.find(t=>t.id===ids[0])||fleet.CRH380A
   const b=models.find(t=>t.id===ids[1]&&t!==a)||fleet[a.pair]
   const fields=[['车型',t=>t.type+' · '+t.variant],['速度等级',t=>t.speed+' km/h'],['编组长度',t=>t.n+' 辆'],['动力配置',t=>t.ratio+' · '+typeOfPower(t)],['动车占比',t=>Number((100*t.m/t.n).toFixed(1))+'%'],['逐车排列',compareCell],['受电弓位置',pantoInfo],['供电',supply],['车长',meter],['最大功率',powerVal],['示例定员',t=>t.capacity?t.capacity+' 人':'—'],['客室车门',t=>t.doors?'每侧 '+t.doors+' 对':'—']]
+  if(a.sh||b.sh)fields.unshift(['车迷昵称',t=>t.sh?.nick||'—'],['片中车号',t=>t.sh?.range||'—'],['牵引设备',t=>t.sh?.drive||'—'],['牵引电机',t=>t.sh?.motorName||'—'])
   let keyPoint
-  if(a.centralized||b.centralized)keyPoint='留意专用动力车。CR200J1-A 把动力集中在一端，另一款车则由多节动车共同出力。'
+  const pair=[a.id,b.id].sort().join()
+  if(pair==='01A06,01A07')keyPoint='相近的银灰色车头配红色弧线，先看车号。片中 166 号属于 01A06，167 号起属于 01A07。两款车的受电弓位置一致，牵引逆变器和电机型号不同。'
+  else if(pair==='01A03,01A04')keyPoint='两款车头都用方灯。除了看车号，还能对照车顶。按图示排列，01A03 的第三处受电弓在 06 车，01A04 的在 07 车。'
+  else if(pair==='01A01,01A02')keyPoint='看中间六节车。01A02 的两端沿用旧车，中间是新造动车。片中的 114 号归 01A01，115 号归 01A02。01A01 已退出常规载客。'
+  else if(a.centralized||b.centralized)keyPoint='留意专用动力车。CR200J1-A 把动力集中在一端，另一款车则由多节动车共同出力。'
   else if(a.m===b.m&&a.n===b.n)keyPoint=a.cars.join()===b.cars.join()?'两列车的动拖和受电弓位置一致。相同的编组也可以搭配不同的动力设备和车体。':'两列车的动车占比一致，车厢排列或受电弓位置却不同。对照逐车排列读一遍就能发现。'
   else if(a.n===16||b.n===16)keyPoint='长编组列车中间的两节为无司机室的拖车，车厢之间有通道。两列短编组重联时，相接处各有一个车头，旅客无法从车内通过。'
   else keyPoint=`${a.id} 有 ${a.m} 节动车，${b.id} 有 ${b.m} 节。比较加速能力还要看电机功率、重量和轮轨黏着条件，单看动车数量无法判断谁更快。`
-  main.innerHTML=subhead('车型对比','选两款列车并排看。蓝色代表动车，灰色代表拖车，p 表示受电弓，c 表示司机室。')+`
+  main.innerHTML=subhead('车型对比',(a.sh&&b.sh?'点击车头实拍可查看车号和原片。':'选两款列车并排看。')+'蓝色代表动车，灰色代表拖车，p 表示受电弓，c 表示司机室。')+`
     <div class="comparison panel"><div class="comp-head"><div>选择车型</div>${compareHeading(a,b,0)}${compareHeading(b,a,1)}</div>
     ${fields.filter(([,f])=>f(a)!=='—'||f(b)!=='—').map(([label,f])=>`<div class="comp-row"><span>${label}</span><div>${f(a)}</div><div>${f(b)}</div></div>`).join('')}</div>
     ${note(keyPoint)}
     <p class="caption">地铁列最高运营速度，其他车型列速度等级。最大功率按车型资料页口径，非轮周功率。横线表示不适用或未列数据。</p>
-    ${sources([...a.sources,...b.sources])}`
+    ${sources([...new Map([...a.sources,...b.sources].map(row=>[row[1],row])).values()])}`
   $$('[data-compare]').forEach(el=>el.onchange=()=>{location.hash='compare/'+$$('[data-compare]').map(s=>s.value).join(',')})
 }

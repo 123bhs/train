@@ -273,7 +273,7 @@ window.METRO_LINES = [
     region: "华东",
     km: "36.9",
     speed: "80",
-    speedType: "设计时速",
+    speedType: "最高运营速度",
     date: "1993-05-28",
     milestone: "一期南段开通试运行",
     corridor: "上海城市轨道交通",
@@ -281,14 +281,15 @@ window.METRO_LINES = [
     summary: "从莘庄往富锦路坐一趟，可以依次经历地面、地下和高架三种区段。",
     sections: [
       ["从一期南段到南北干线","1993 年首先开通试运行的是锦江乐园至徐家汇一段。后来线路向两头延伸，到 2007 年底已通至富锦路，如今全线共有 28 站。"],
-      ["六辆改为八辆","上海曾为 1 号线列车实施扩编，增加单次载客量。如今常见的 8 辆编组 A 型车为 6 动 2 拖，即每四辆中平均有三辆带牵引电机。"]
+      ["2022 年的七款车","出站合集中能看到 01A01 至 01A07。01A01「老老八」已退出常规载客。公开配车资料列出 01A02 至 01A07，实际出车以运营安排为准。"],
+      ["同是六动两拖，车顶有区别","按图鉴里的顺序，八节车的两端都是拖车，中间六节都有动力。01A01 至 01A03 的受电弓在 02、04、06 车，01A04 至 01A07 的在 02、04、07 车。"]
     ],
     tip: "从上海马戏城往汶水路方向观察窗外，列车将从地下转入北段高架。",
     sources: [
       ["上海市政府 · 地铁开通历程","https://www.shanghai.gov.cn/shanghai/newshanghai/shgl2023.pdf#page=37"],
       ["上海市政府 · 线路长度与站数","https://www.shanghai.gov.cn/cmsres/0e/0e715dde26ed457ca1ef9b57c91649f2/1a46ee743be770f6405a5b299439523a.pdf#page=13"],
       ["央视网 · 1号线扩编","https://news.cctv.cn/china/20090421/108754.shtml"],
-      ["中国动车组 · 车站和车辆资料","https://www.china-emu.cn/UrbanRails/Line/310001/"]
+      shInventory,shFilm,shRetired,shExtension,shReturn
     ]
   }
 ];
