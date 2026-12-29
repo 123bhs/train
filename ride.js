@@ -31,7 +31,8 @@ function ridePanel(l){
     <label class="ride-rate"><select aria-label="播放倍速"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select>${icon('down',15)}</label>
     <button data-ride="reverse" aria-label="换向" title="换向">${rideIcon('reverse')}<span>换向</span></button>
    </div>
-   <div class="ride-tip">拖动地图上的列车或下方滑块，点站名可跳转。部分站点位置为估算，站间走向和行车过程为模拟。</div>
+   ${transferLink(l)}
+   <div class="ride-tip">拖动地图上的列车或下方滑块，点站名可跳转。${tyPartner(l)?'按公开轨道走向绘制，浅色线为换乘线路。列车为模拟行驶。':'部分站点位置为估算，站间走向和行车过程为模拟。'}</div>
    <div class="ride-live" role="status" aria-live="polite"></div>
   </section>`
 }

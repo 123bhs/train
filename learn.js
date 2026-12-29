@@ -9,7 +9,7 @@ const LESSONS=[
       ['再认车型','留意车身上的 CR300AF、CR400AF 或 CRH380A 等标识。先用配色缩小范围，再核对完整的字母和数字。CRH380A 与 CRH380B 只差一个字母，动拖布局就变了。'],
       ['最后认线路','以 2024 年 6 月 15 日的 G875 次为例，G875 是车次，CR400BF-Z 是当天担当的车型。它从武汉经广州南继续南下，行程中的武广段属于京广高铁。'],
       ['12 月 28 日起，字母怎么读？','按 2026 年 12 月 28 日零时起执行的新图，G 代表 350 公里级复兴号，T 代表 300 公里级动车组，K 代表 200 至 250 公里级动车组，D 代表 200 公里及以下动力集中动车组。查以前的乘车记录，要按当时的规则解读。'],
-      ['数字不等于表显速度','CR300AF 和 CR400AF 在这里分别归入 250 和 350 公里级。线路限速、停车安排和调度共同决定当时的车速。插画可以帮你记住配色，辨认实车仍应核对标识。']
+      ['数字不等于表显速度','CR300AF 和 CR400AF 在这里分别归入 250 和 350 公里级。线路限速、停车安排和调度共同决定当时的车速。对照实拍辨认时，记得核对完整的车身编号。']
     ],
     test:['下面哪个信息直接指向具体车型？',['G875','CR400BF-Z','京广高铁'],1,'车次、车型、线路各有分工。知道车次和日期后，才方便查那一趟的实际配车。'],
     link:['lines/jingguang','看看 G875 经过的干线'],refs:[lines[4].sources[2],newRules,couplingSource,fleet.CR300AF.sources[0],fleet.CR400AF.sources[0]]
@@ -57,11 +57,23 @@ const LESSONS=[
     parts:[
       ['读懂 6B 和 8A','6B 表示六辆 B 型车编组，8A 表示八辆 A 型车编组。字母表示车体规格。上海 01A05 的车体宽 3 米，北京 SFM05 宽 2.8 米。'],
       ['有的从上方取电','成都地铁 1 号线 SFM06 车顶有受电弓，从接触网取直流 1,500 伏的电。电能通过逆变器转换后供牵引电机使用。'],
+      ['还有用交流电的地铁','广州 18 号线的 D1 型车从接触网取得 25 千伏交流电。与常见的直流地铁相比，车上多了牵引变压器降压这一步。'],
       ['有的从旁边取电','北京地铁 4 号线 SFM05 采用直流 750 伏第三轨供电。车辆下部的集电靴与接触轨滑动接触，完成受流。'],
       ['到站时看车门','上海 1 号线的 01A05「胖头鱼」每节车单侧有五对客室车门，成都 SFM06 和北京 SFM05 为四对。停站时多组车门同时开启，能让乘客分散上下车。']
     ],
     test:['看到 6B 能确定什么？',['有六节动车','从第三轨取电','有六节 B 型车'],2,'6B 只说明编组长度和车型规格。两款 6B 地铁的动拖比和取电方式可以不同。'],
-    link:['compare/SFM06,SFM05','对比成都和北京的地铁'],refs:[fleet.SFM06.sources.at(-1),fleet.SFM05.sources.at(-1),fleet['01A05'].sources.at(-1)]
+    link:['compare/SFM06,SFM05','对比成都和北京的地铁'],refs:[fleet.D1.sources[0],fleet.SFM06.sources.at(-1),fleet.SFM05.sources.at(-1),fleet['01A05'].sources.at(-1)]
+  },
+  {
+    id:'half',title:'四节都有动力，为什么叫三动一拖？',words:'半动车 福州地铁 6号线 TMc 动力转向架 3M1T',icon:'cars',
+    lead:'看福州地铁 6 号线的 0620 号车。判断一节车有多少动力，还可以再往下看一层，数它的转向架。',example:'half',
+    parts:[
+      ['先数中间两节','车体下方的转向架承载车身和轮对。中间两节 Mp 每节各有两台动力转向架，合起来是四台。'],
+      ['再看两端的 TMc','两端的司机室下面各有两台转向架，只有一台提供动力。因此一节头车相当于半节动车加半节拖车。'],
+      ['换个单位就明白了','全列 8 台转向架，6 台提供动力、2 台没有动力。按每节车两台转向架来折算，正好是 3 动 1 拖。']
+    ],
+    test:['如果只数有牵引电机的车厢，会有几节？',['2 节','3 节','4 节'],2,'两端的半动车也装有牵引电机。这里的 3 动 1 拖是按动力转向架折算的。'],
+    link:['train/FZ6','看看半动车下面的转向架'],refs:fleet.FZ6.sources
   }
 ]
 function lessonExample(l){
@@ -69,8 +81,8 @@ function lessonExample(l){
   if(l.example==='formation')return formationPanel(fleet.CR300AF)
   const diagram=(t,i)=>`<div class="couple-unit">${elevation(t,i)}<b>${i===7?'08':'09'} 车</b></div>`
   if(l.example==='coupled')return `<div class="coupling">${[fleet['CR400AF-A'],fleet.CR400AF].map((t,i)=>`<div><h3>${i?'两组重联':'固定长编组'}</h3><div>${diagram(t,7)}${diagram(t,i?0:8)}</div><small>${i?'两个车头相接，车内不通':'中间车相接，可从车内通过'}</small></div>`).join('')}</div>`
-  const t=l.id==='model'?fleet.CR300AF:fleet.SFM05
-  return `<a class="lesson-image" href="#train/${t.id}">${art(t)}<div><h3>${t.id}</h3><p>${t.type} · ${t.variant}</p>${specs(t)}<b>查看编组</b></div></a>`
+  const t=l.id==='model'?fleet.CR300AF:l.id==='half'?fleet.FZ6:fleet.SFM05
+  return `<a class="lesson-image" href="#train/${t.id}">${art(t)}<div><h3>${modelTitle(t)}</h3><p>${t.type} · ${t.variant}</p>${specs(t)}<b>查看编组</b></div></a>`
 }
 function learnPage(id){
   const l=LESSONS.find(x=>x.id===id)||LESSONS[0]

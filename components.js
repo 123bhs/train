@@ -42,13 +42,13 @@ function header(page){
     </div>
   </div>`
 }
-const savedLabel=(id,on)=> (on?'取消收藏 ':'收藏 ')+id
+const savedLabel=(id,on)=> (on?'取消收藏 ':'收藏 ')+(fleet[id]?modelTitle(fleet[id]):id)
 function bookmark(id,cls=''){
   const on=state.saved.has(id)
   return `<button class="bookmark ${cls}" data-save="${id}" title="${savedLabel(id,on)}" aria-pressed="${on}" aria-label="${savedLabel(id,on)}">${icon('save',19)}</button>`
 }
-const art = t=>t.sh?shArt(t.sh):`<div class="art"><div class="photo sheet-${t.art[0]} cell-${t.art[1]}" role="img" aria-label="${t.id} 外观插画"></div></div>`
-const badge = t=>`<span class="badge ${t.metro?'metro':t.family==='和谐号'?'hexie':'fuxing'}">${t.sh?.history?'历史车型':t.metro?t.city+'地铁':t.family}</span>`
+const art = t=>t.sh?shArt(t.sh):photoArt(livePhoto(t.id))
+const badge = t=>`<span class="badge ${t.metro?'metro':t.family==='和谐号'?'hexie':'fuxing'}">${t.sh?.history?'历史车型':t.metro?t.city+(t.line==='cc1'?'轨道':'地铁'):t.family}</span>`
 function specs(t,large=false){
   const p = large?20:16
   return `<div class="specs">
@@ -59,12 +59,12 @@ function specs(t,large=false){
 }
 function card(t){
   return `<article class="train-card${t.sh?' sh-card':''}"><a class="cardlink" href="#train/${t.id}">${art(t)}
-    <div class="card-text"><div class="card-title"><h3>${t.id}${t.sh?`<span class="sh-nick">${t.sh.nick}</span>`:''}</h3>${badge(t)}</div>${specs(t)}</div></a>${bookmark(t.id)}</article>`
+    <div class="card-text"><div class="card-title"><h3>${modelTitle(t)}${t.sh?`<span class="sh-nick">${t.sh.nick}</span>`:t.metro&&!['FZ6','SJZ1'].includes(t.id)?`<span class="urban-tag">${t.route}</span>`:''}</h3>${badge(t)}</div>${specs(t)}</div></a>${bookmark(t.id)}</article>`
 }
 const features=['CR400AF','CR300AF','CRH380A']
 function heroContent(){
   const t = fleet[features[state.slide]]
-  return `<img class="panorama" fetchpriority="high" width="2172" height="724" src="assets/${t.id.toLowerCase()}.jpg" alt="${t.id} 高速列车行驶在高架桥上的风景插画">
+  return `${heroPhoto(t)}
     <div class="hero-copy">
       <div class="eyebrow"><span class="speedmarks" aria-hidden="true"><i></i><i></i><i></i></span>${t.family} <b>·</b> 高速动车组</div>
       <h1>${t.id}</h1>

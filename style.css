@@ -99,16 +99,8 @@ kbd{margin-left:auto;box-shadow:0 1px 1px #122b4a09;border:1px solid #dbe1ea;bor
 .train-card .bookmark{position:absolute;top:13px;right:13px}
 .cardlink{display:block}
 .art{position:relative;aspect-ratio:2.04;overflow:hidden;background:#e4effa}
-.photo{position:absolute;inset:-.6%;background-size:200% 200%;transition:transform .4s cubic-bezier(.15,.7,.4,1)}
-.sheet-a{background-image:url(assets/fleet-a.jpg)}
-.sheet-b{background-image:url(assets/fleet-b.jpg)}
-.sheet-c{background-image:url(assets/fleet-c.jpg)}
-.cell-1{background-position:100% 0}
-.cell-2{background-position:0 100%}
-.cell-3{background-position:100% 100%}
 @media (hover:hover){
  .train-card:hover{transform:translateY(-3px);box-shadow:0 10px 24px #122e5313;border-color:#d6e4f7}
- .cardlink:hover .photo{transform:scale(1.035)}
 }
 .card-text{padding:17px clamp(13px,1.32vw,20px) 19px}
 .card-title{justify-content:space-between;gap:8px;margin-bottom:11px}

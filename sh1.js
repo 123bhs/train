@@ -262,21 +262,22 @@ function shFacts(t){
   </section>`
 }
 // Metro cars on this page are schematic. Each side of an 8A car has five pairs of doors.
-function shElevation(t,i){
-  const type=t.cars[i],cab=type.includes('c'),reverse=i===7,fish=t.id==='01A05'
+// Share the door spacing and bogie markers across all metro diagrams.
+function metroElevation(t,i){
+  const type=t.cars[i],cab=type.includes('c'),reverse=i===t.n-1,fish=t.id==='01A05'
   const steel=['01A06','01A07'].includes(t.id),old=!steel&&!fish
   const metal=steel?'#bfc6cd':'#f8fafc',band=steel?'#4d5660':fish?'#292e37':'#f2f5f7'
   const shell=!cab?'M2 17H134V38H2Z':fish?'M1 32Q4 17 15 17H134V38H4Z':steel?'M3 37V24Q3 17 12 17H134V38Z':'M3 38V19Q3 17 6 17H134V38Z'
-  const left=cab?19:6,spacing=cab?25.4:28.6
+  const left=cab?19:6,spacing=(cab?101.6:114.4)/(t.doors-1)
   return `<svg class="car-svg" viewBox="0 0 136 48" aria-hidden="true">
     <path d="M0 45H136" stroke="#aab7c6" stroke-width="1.7"/>
     <g transform="${reverse?'translate(136 0) scale(-1 1)':''}">
-      ${[19,115].map(x=>`<rect x="${x-11}" y="37" width="22" height="5" rx="2" fill="#364354"/><circle cx="${x-6}" cy="41" r="3.4" fill="#27374f"/><circle cx="${x+6}" cy="41" r="3.4" fill="#27374f"/>${!cab?`<rect x="${x-8}" y="38.4" width="16" height="2.1" rx="1" fill="#4cb8ff"/>`:''}`).join('')}
+      ${[19,115].map(x=>`<rect x="${x-11}" y="37" width="22" height="5" rx="2" fill="#364354"/><circle cx="${x-6}" cy="41" r="3.4" fill="#27374f"/><circle cx="${x+6}" cy="41" r="3.4" fill="#27374f"/>${type.startsWith('M')||type==='TMc'&&x===115?`<rect x="${x-8}" y="38.4" width="16" height="2.1" rx="1" fill="#4cb8ff"/>`:''}`).join('')}
       <path d="M28 16H49M91 16H110" stroke="#738297" stroke-width="3" stroke-linecap="round"/>
       <path d="${shell}" fill="${metal}" stroke="#727e90" stroke-width="1.1"/>
       <rect x="${cab?13:3}" y="19" width="${cab?120:130}" height="10.8" fill="${band}"/>
       ${cab?`<path d="${fish?'M4 28L9 19H15V28Z':'M4 28V21Q4 19 7 19H15V28Z'}" fill="#202f3e"/><path d="M11 19V28" stroke="${metal}" stroke-width="1"/>`:''}
-      <path d="M4 31H133" stroke="${steel?'#eb3038':'#c91c37'}" stroke-width="2.3"/>
+      <path d="M4 31H133" stroke="${t.sh?(steel?'#eb3038':'#c91c37'):t.color}" stroke-width="2.3"/>
       <path d="M5 36H133" stroke="#8994a2" stroke-width="1.4"/>
       ${Array.from({length:t.doors},(_,j)=>{
         const x=left+spacing*j
@@ -284,7 +285,7 @@ function shElevation(t,i){
           <rect x="0" y="19.3" width="10" height="16.7" rx="1" fill="${metal}" stroke="#6a7483" stroke-width=".75"/>
           <rect x="1" y="20.6" width="3.2" height="6.9" rx=".8" fill="#273e51"/><rect x="5.8" y="20.6" width="3.2" height="6.9" rx=".8" fill="#273e51"/>
           <path d="M5 19V36" stroke="#69788b" stroke-width=".7"/>
-          ${j===4?'':`<rect x="12" y="20.6" width="${spacing-14}" height="7" rx="1" fill="${old?'#395269':'#263d50'}" stroke="#627284" stroke-width=".6"/>`}
+          ${j===t.doors-1?'':`<rect x="12" y="20.6" width="${spacing-14}" height="7" rx="1" fill="${old?'#395269':'#263d50'}" stroke="#627284" stroke-width=".6"/>`}
         </g>`
       }).join('')}
       ${type.includes('p')?'<path d="M55 16v-2h20v2M59 14l12-6-12-5M51 3h17" stroke="#344662" stroke-width="1.8" fill="none" stroke-linejoin="round"/>':''}

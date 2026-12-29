@@ -17,6 +17,7 @@ function tripMap(root,model,callbacks,listen){
   const cached=document.createElement('canvas'),bg=cached.getContext('2d')
   const follow=get('[data-geo=follow]'),all=get('[data-geo=all]'),expand=get('[data-geo=expand]')
   const l=model.l,geo=stationGeo[l.id].map(projectStation)
+  const partner=tyPartner(l),branch=partner&&lineGeometry(partner)
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
   let W,H,D,cache=null,shape=null,order=null,mode='follow',view,focus=-1
   let hits=[],train=[],gesture,animation=0,zoomFactor=1,dragTrain=false
@@ -70,7 +71,7 @@ function tripMap(root,model,callbacks,listen){
     resize()
     if(order!==model.order){
       order=model.order
-      shape=routeShape(order.map(i=>geo[i]))
+      shape=lineGeometry(l,order)
       focus=-1
       if(mode==='manual')setMode('follow')
     }
@@ -94,6 +95,7 @@ function tripMap(root,model,callbacks,listen){
       }
       bg.setTransform(D,0,0,D,0,0)
       drawGeography(bg,[v.x,v.y],v.z,cw,ch)
+      if(partner)drawCityBase(bg,v,cw,ch)
       cache={...v,cw,ch}
     }
     const [x,y]=px([cache.x,cache.y])
@@ -106,7 +108,25 @@ function tripMap(root,model,callbacks,listen){
     const small=W<485,zoom=view.z
     const d=shape.distanceAt(p),at=s=>px(shape.at(s/zoom)),s=d*zoom
     const backwards=model.leg&&model.leg.from>model.leg.to,sign=backwards?-1:1
-    const color=l.id==='sh1'?'#c81b39':'#1563ea'
+    const color=l.metro?metroColor(l):'#1563ea'
+    if(branch){
+      const alt=metroColor(partner)
+      ctx.save();ctx.beginPath()
+      for(const [i,point] of branch.path.entries()){
+        const [x,y]=px(point)
+        if(i===0)ctx.moveTo(x,y)
+        else ctx.lineTo(x,y)
+      }
+      ctx.lineWidth=6;ctx.strokeStyle='#ffffffd9';ctx.stroke()
+      ctx.lineWidth=3;ctx.strokeStyle=alt+'a6';ctx.stroke()
+      for(const point of branch.points){
+        const [x,y]=px(point)
+        if(x<0||x>W||y<0||y>H)continue
+        ctx.beginPath();ctx.arc(x,y,3,0,Math.PI*2);ctx.fillStyle='white';ctx.fill()
+        ctx.lineWidth=1.5;ctx.stroke()
+      }
+      ctx.restore()
+    }
     const trace=(width,col,partial=false)=>{
       ctx.beginPath()
       ctx.moveTo(...points[0])
@@ -123,7 +143,12 @@ function tripMap(root,model,callbacks,listen){
       if(x<0||x>W||y<0||y>H)continue
       if(j!==m&&drawn.some(t=>geoDistance(t,[x,y])<9))continue
       drawn.push([x,y])
-      const r=j===0||j===m?6:4.5
+      const hub=partner&&model.name(j)==='大南门'
+      if(hub){
+        ctx.beginPath();ctx.arc(x,y,9,0,Math.PI*2)
+        ctx.fillStyle=metroColor(partner);ctx.fill()
+      }
+      const r=hub?5.5:j===0||j===m?6:4.5
       ctx.beginPath();ctx.arc(x,y,r+1.5,0,Math.PI*2)
       ctx.fillStyle='#fff';ctx.fill()
       ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2)
@@ -139,7 +164,7 @@ function tripMap(root,model,callbacks,listen){
     ctx.textAlign='center';ctx.textBaseline='middle'
     hits=[]
     const current=backwards?Math.ceil(p):Math.floor(p)
-    const priority=[current,limit(current+sign,0,m),0,m,...points.map((_,i)=>i).sort((a,b)=>Math.abs(a-p)-Math.abs(b-p))]
+    const priority=[current,limit(current+sign,0,m),0,m,...(partner?[order.indexOf(l.stops.indexOf('大南门'))]:[]),...points.map((_,i)=>i).sort((a,b)=>Math.abs(a-p)-Math.abs(b-p))]
     const face='"Microsoft YaHei","PingFang SC",sans-serif'
     for(const j of new Set(priority)){
       const [x,y]=points[j]
@@ -158,7 +183,7 @@ function tripMap(root,model,callbacks,listen){
         if(!free(cx,cy,w+3,h))continue
         avoid(cx,cy,w+5,h+4)
         if(active){
-          ctx.beginPath();ctx.roundRect(cx-w/2,cy-h/2,w,h,7);ctx.fillStyle='#104fc5';ctx.fill()
+          ctx.beginPath();ctx.roundRect(cx-w/2,cy-h/2,w,h,7);ctx.fillStyle=l.metro?color:'#104fc5';ctx.fill()
           ctx.lineWidth=1.6;ctx.strokeStyle='white';ctx.stroke()
           ctx.fillStyle='white'
         }else{
@@ -168,6 +193,22 @@ function tripMap(root,model,callbacks,listen){
         ctx.fillText(name,cx,cy+1)
         hits.push([cx,cy,w,h,j])
         break
+      }
+    }
+    if(partner&&tyLayers){
+      const shown=new Set(),limitLabels=small?6:11
+      for(const [name,X,Y,kind] of tyLayers.labels){
+        if(shown.size>=limitLabels)break
+        if(shown.has(name)||l.stops.includes(name)||kind===2&&view.z<2.5||kind===1&&view.z<1.7)continue
+        const [x,y]=px([X,Y]),f=kind===0?13:11
+        ctx.font='600 '+f+'px '+face
+        const w=ctx.measureText(name).width+6
+        if(!free(x,y,w+12,22))continue
+        avoid(x,y,w+12,26)
+        ctx.strokeStyle='#fffffff0';ctx.lineWidth=3;ctx.strokeText(name,x,y+1)
+        ctx.fillStyle=['#1573a4','#468357','#73746a','#4f6487'][kind]
+        ctx.fillText(name,x,y+1)
+        shown.add(name)
       }
     }
     for(const [name,X,Y,pop] of baseVectors?.cities||[]){
@@ -184,7 +225,7 @@ function tripMap(root,model,callbacks,listen){
       ctx.strokeText(name,x+w/2+2,y+1);ctx.fillStyle='#5d6f78';ctx.fillText(name,x+w/2+2,y+1)
     }
     function pointsIndex(j){return px(geo[j])}
-    atlasTrain(ctx,at,s,sign,l.id==='sh1'?'sh1':l.metro?'metro':l.id==='taiwan'?'taiwan':'rail',trainSize)
+    atlasTrain(ctx,at,s,sign,l.metro?'metro':l.id==='taiwan'?'taiwan':'rail',trainSize,color)
   }
   function zoomBy(factor,at=[W/2,H/2]){
     const [x,y]=world(at)
@@ -307,6 +348,7 @@ function tripMap(root,model,callbacks,listen){
     }finally{credit.disabled=false}
   }
   showBase()
+  if(partner)loadCityBase().then(redrawBase).catch(()=>{})
   return {paint,expandView,returnToTrain(){if(mode==='manual'){setMode('follow');focus=-1}},destroy(){
     cancelAnimationFrame(animation)
     document.body.classList.remove('geo-locked')

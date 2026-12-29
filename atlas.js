@@ -6,22 +6,41 @@ function projectStation([lng,lat]){
 const geoDistance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
 const mixPt=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]
 // Interpolating curves pass through every stop. Limit handles beside short intervals.
-function routeShape(points){
-  const path=[points[0]],arc=[0],cuts=[0],n=points.length-1,N=24
+function lineGeometry(l,order=l.stops.map((_,i)=>i)){
+  const controls=trackVia[l.id]
+  const raw=stationGeo[l.id]
+  if(!controls)return routeShape(order.map(i=>projectStation(raw[i])))
+  const anchors=[],marks=[]
+  for(const [j,i] of order.entries()){
+    if(j){
+      const prev=order[j-1]
+      const via=controls[Math.min(i,prev)]
+      anchors.push(...(i>prev?via:[...via].reverse()).map(projectStation))
+    }
+    marks.push(anchors.length)
+    anchors.push(projectStation(raw[i]))
+  }
+  return routeShape(anchors,marks)
+}
+function routeShape(points,stationMarks){
+  const path=[points[0]],arc=[0],anchors=[0],lastAnchor=points.length-1,N=stationMarks?7:24
   const handles=points.map((p,i)=>{
-    const a=points[Math.max(i-1,0)],b=points[Math.min(i+1,n)]
-    const len=(i===0||i===n?geoDistance(a,b):Math.min(geoDistance(p,a),geoDistance(b,p)))*.31
+    const a=points[Math.max(i-1,0)],b=points[Math.min(i+1,lastAnchor)]
+    const len=(i===0||i===lastAnchor?geoDistance(a,b):Math.min(geoDistance(p,a),geoDistance(b,p)))*.31
     return [(b[0]-a[0])*len/(geoDistance(a,b)||1),(b[1]-a[1])*len/(geoDistance(a,b)||1)]
   })
-  for(let i=0;i<n;i++){
+  for(let i=0;i<lastAnchor;i++){
     const a=points[i],b=points[i+1],c=handles[i],d=handles[i+1]
     for(let j=1;j<=N;j++){
       const t=j/N,r=1-t
       const pt=a.map((v,k)=>v*r*r*r+3*(v+c[k])*r*r*t+3*(b[k]-d[k])*r*t*t+b[k]*t*t*t)
       arc.push(arc.at(-1)+geoDistance(path.at(-1),pt));path.push(pt)
     }
-    cuts.push(arc.at(-1))
+    anchors.push(arc.at(-1))
   }
+  const cuts=stationMarks?stationMarks.map(i=>anchors[i]):anchors
+  if(stationMarks)points=stationMarks.map(i=>points[i])
+  const n=points.length-1
   function at(s){
     if(!n)return [path[0][0]+s,path[0][1]]
     let a=0,b=arc.length-1
@@ -129,21 +148,21 @@ function drawGeography(ctx,center,z,w,h){
   if(z>.035)vectors('roads',z>.19?'#faedd0':'#ffffffb8',z>.19?1.25:.8,a=>a>5,z>.19)
   vectors('roads',z<.04?'#fffdf2cc':'#f2d499',limit(.72+z*2.5,.8,2.7),a=>a<=5,z>.04)
 }
-function atlasTrain(ctx,pose,s,sign,kind,k){
-  const col=kind==='sh1'?'#c81b39':kind==='metro'?'#00988d':kind==='taiwan'?'#f67222':'#ed2645'
+function atlasTrain(ctx,pose,s,sign,kind,k,accent){
+  const col=kind==='metro'?accent:kind==='taiwan'?'#f67222':'#ed2645'
   const [x,y]=pose(s)
   ctx.save()
   ctx.beginPath();ctx.arc(x,y,16*k,0,Math.PI*2)
-  ctx.fillStyle=kind==='sh1'?'#cc213530':'#1567fc30';ctx.fill()
-  ctx.lineWidth=1.6;ctx.strokeStyle=kind==='sh1'?'#cc213561':'#1567fc61';ctx.stroke()
+  ctx.fillStyle=kind==='metro'?col+'30':'#1567fc30';ctx.fill()
+  ctx.lineWidth=1.6;ctx.strokeStyle=kind==='metro'?col+'61':'#1567fc61';ctx.stroke()
   for(let j=2;j>=0;j--){
     const center=s+sign*(1-j)*20*k
     const pos=pose(center),p=pose(center-sign*9*k),q=pose(center+sign*9*k)
     ctx.save()
     ctx.translate(...pos);ctx.rotate(Math.atan2(q[1]-p[1],q[0]-p[0]));ctx.scale(k,k)
     if(j===2)ctx.rotate(Math.PI)
-    if(kind==='sh1'){
-      // Three articulated shapes track the line. This is a map marker, not the eight-car schematic.
+    if(kind==='metro'){
+      // Short map marker. The diagram on the model page shows the actual car count.
       const cab=j!==1
       ctx.beginPath()
       ctx.roundRect(-10,-7.5,cab?22:20,15,cab?[1,4,4,1]:1)
@@ -202,8 +221,68 @@ function mapSources(){
     ...coordRefs
   ]
   openModal('地图资料',`<div class="modal-top"><h2>地图资料</h2>${closeBtn}</div><div class="about">
-  <p>根据站点经纬度插值绘制线路，地形由公开高程数据渲染。部分车站位置按周边地标估算，尤其是新线、地铁延伸段及预留站。站间曲线、速度和停站时间仅供演示。地图仅供学习，不作导航。</p>
+  <p>太原地铁采用 OpenStreetMap 轨道走向和停站位置，大南门以两线交汇处为共同标记。其他线路根据站点经纬度插值绘制，地形由公开高程数据渲染。部分车站位置按周边地标估算，尤其是新线、地铁延伸段及预留站。站间曲线、速度和停站时间仅供演示。地图仅供学习，不作导航。</p>
   <p>站点位置摘自 wensimehrp 的中国铁路 GTFS（CC BY 4.0）等开放资料，按图鉴站序整理、补充和取整。© OpenStreetMap 贡献者。地名与地理要素来自 Natural Earth。</p>
+  <p>太原的道路、河流、公园和站间折点由 © OpenStreetMap 贡献者提供，2026 年 12 月 29 日提取、简化，按 <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener noreferrer">ODbL 1.0</a> 提供。<a href="taiyuan-data.js" download>下载地理要素</a> · <a href="waypoints.js" download>下载线路坐标</a></p>
   <p>Mapzen Terrain Tiles · SRTM and GMTED2010 data courtesy of the U.S. Geological Survey. Global ETOPO1 terrain data from NOAA.</p>
   ${sources(records)}</div>`)
+}
+
+// Optional city overlay. The track map, names and playback work independently if this layer is unavailable.
+let tyLayers,tyRequest
+function prepareCityBase(src){
+  const unpack=([x,y,...coords])=>{
+    const points=[[520000+x/100,247000+y/100]]
+    for(let i=0;i<coords.length;i+=2){
+      x+=coords[i];y+=coords[i+1]
+      points.push([520000+x/100,247000+y/100])
+    }
+    const xs=points.map(p=>p[0]),ys=points.map(p=>p[1])
+    return {points,l:Math.min(...xs),r:Math.max(...xs),t:Math.min(...ys),b:Math.max(...ys)}
+  }
+  return Object.fromEntries(Object.entries(src).map(([k,v])=>[k,k==='labels'?
+    v.map(([name,x,y,kind])=>[name,520000+x/100,247000+y/100,kind]):v.map(unpack)]))
+}
+function loadCityBase(){
+  if(tyLayers)return Promise.resolve()
+  if(!tyRequest){
+    tyRequest=new Promise((resolve,reject)=>{
+      const tag=document.createElement('script')
+      tag.src='taiyuan-data.js';tag.async=true
+      tag.onload=()=>{
+        try{tyLayers=prepareCityBase(tyBaseData);resolve()}catch(e){reject(e)}
+      }
+      tag.onerror=()=>reject(new Error('Taiyuan map unavailable'))
+      document.head.appendChild(tag)
+    }).catch(e=>{tyRequest=null;throw e})
+  }
+  return tyRequest
+}
+function drawCityBase(ctx,v,w,h){
+  if(!tyLayers||v.z<.33)return
+  const z=v.z,left=v.x-w/(2*z),right=v.x+w/(2*z),top=v.y-h/(2*z),bottom=v.y+h/(2*z)
+  ctx.save()
+  ctx.lineCap='round';ctx.lineJoin='round'
+  const stroke=(layer,col,width=0,outline=false)=>{
+    ctx.beginPath()
+    for(const {l,r,t,b,points} of tyLayers[layer]){
+      if(l>right||t>bottom||b<top||r<left)continue
+      ctx.moveTo((points[0][0]-left)*z,(points[0][1]-top)*z)
+      for(let i=1;i<points.length;i++)ctx.lineTo((points[i][0]-left)*z,(points[i][1]-top)*z)
+      if(!width)ctx.closePath()
+    }
+    if(!width){ctx.fillStyle=col;ctx.fill();return}
+    if(outline){ctx.strokeStyle='#d0d4d2';ctx.lineWidth=width+1.2;ctx.stroke()}
+    ctx.strokeStyle=col;ctx.lineWidth=width;ctx.stroke()
+  }
+  stroke('park','#c5e4c2')
+  stroke('water','#a5d8f5')
+  if(z>1)stroke('stream','#abd7ef',limit(z*.45,.8,3))
+  stroke('fen','#96cdec',limit(z*5,3,60))
+  stroke('air','#b8c3cc',limit(z*1.5,2.6,8))
+  if(z>.95)stroke('secondary','#ffffffde',limit(z*.8,1,5))
+  stroke('primary','#fffefa',limit(z*1.35,1.2,8),z>1.65)
+  stroke('trunk','#fbf1ce',limit(z*1.55,1.6,8),z>1.25)
+  stroke('motorway','#f7db9e',limit(z*1.55,1.8,9),true)
+  ctx.restore()
 }
