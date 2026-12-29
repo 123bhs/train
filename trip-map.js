@@ -170,7 +170,7 @@ function tripMap(root,model,callbacks,listen){
         break
       }
     }
-    for(const [name,X,Y,pop] of baseGeography.cities){
+    for(const [name,X,Y,pop] of baseVectors?.cities||[]){
       const [x,y]=px([X,Y])
       if(x<0||x>W||y<0||y>H||zoom<.04&&pop<1200000)continue
       if(l.stops.some((n,j)=>n.startsWith(name)&&Math.hypot(pointsIndex(j)[0]-x,pointsIndex(j)[1]-y)<50))continue
@@ -212,7 +212,10 @@ function tripMap(root,model,callbacks,listen){
       setMode(a);focus=-1;paint()
     }
     if(a==='expand')expandView(!root.classList.contains('geo-expanded'))
-    if(a==='credit')mapSources()
+    if(a==='credit'){
+      if(credit.dataset.retry)showBase()
+      else mapSources()
+    }
   })
   listen(document,'keydown',e=>{if(e.key==='Escape'&&!modal.open&&root.classList.contains('geo-expanded'))expandView(false)})
   function local(e){
@@ -280,7 +283,30 @@ function tripMap(root,model,callbacks,listen){
     }
   }
   for(const evt of ['pointerup','pointercancel','lostpointercapture'])listen(canvas,evt,release)
-  prepareGeography(()=>{if(canvas.isConnected){cache=null;render()}})
+  const credit=get('[data-geo=credit]'),attribution=credit.innerHTML
+  function redrawBase(){
+    if(canvas.isConnected){cache=null;render()}
+  }
+  async function showBase(){
+    if(baseVectors){prepareGeography(redrawBase);return}
+    credit.disabled=true
+    credit.textContent='正在加载底图…'
+    credit.setAttribute('aria-label',credit.textContent)
+    try{
+      await loadGeography()
+      if(!canvas.isConnected)return
+      prepareGeography(redrawBase)
+      credit.innerHTML=attribution
+      credit.setAttribute('aria-label','地图资料')
+      delete credit.dataset.retry
+      redrawBase()
+    }catch{
+      credit.dataset.retry='true'
+      credit.textContent='重新加载底图'
+      credit.setAttribute('aria-label',credit.textContent)
+    }finally{credit.disabled=false}
+  }
+  showBase()
   return {paint,expandView,returnToTrain(){if(mode==='manual'){setMode('follow');focus=-1}},destroy(){
     cancelAnimationFrame(animation)
     document.body.classList.remove('geo-locked')

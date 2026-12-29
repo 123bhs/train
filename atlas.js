@@ -55,10 +55,26 @@ function routeShape(points){
   return {points,path,arc,cuts,at,distanceAt,stationAt,nearest}
 }
 const atlasTextures=[]
-let baseVectors
+let baseVectors,geographyRequest
+// Keep the multi-megabyte basemap off the gallery's critical path. A classic
+// script also works when the offline zip is opened directly with file://.
+function loadGeography(){
+  if(typeof baseGeography!=='undefined')return Promise.resolve()
+  if(!geographyRequest){
+    geographyRequest=new Promise((resolve,reject)=>{
+      const tag=document.createElement('script')
+      tag.src='basemap.js'
+      tag.async=true
+      tag.onload=()=>typeof baseGeography==='undefined'?reject(new Error('Map file is incomplete')):resolve()
+      tag.onerror=()=>reject(new Error('Unable to load map data'))
+      document.head.appendChild(tag)
+    }).catch(error=>{geographyRequest=null;throw error})
+  }
+  return geographyRequest
+}
 function prepareGeography(onload){
   if(!baseVectors){
-    baseVectors={}
+    baseVectors={cities:baseGeography.cities}
     for(const k of ['urban','roads','rivers','lakes','provinces']){
       baseVectors[k]=baseGeography[k].map(row=>{
         let l=Infinity,r=-Infinity,t=Infinity,b=-Infinity
@@ -82,6 +98,7 @@ function drawGeography(ctx,center,z,w,h){
   const X=x=>(x-x0)*z,Y=y=>(y-y0)*z
   ctx.fillStyle='#f4f6ec'
   ctx.fillRect(0,0,w,h)
+  if(!baseVectors)return
   for(const {image,left,top,w:dx,h:dy} of atlasTextures){
     if(!image.naturalWidth)continue
     ctx.drawImage(image,X(left*10000),Y(top*10000),z*dx*10000,z*dy*10000)
